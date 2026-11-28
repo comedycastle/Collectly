@@ -49,18 +49,6 @@ export const signInWithMagicLink = async (email: string) => {
     });
 };
 
-export const signInWithOAuth = async (provider: 'google' | 'github') => {
-    if (!isSupabaseConfigured) {
-        return { data: { url: window.location.href }, error: null };
-    }
-    return await supabase.auth.signInWithOAuth({
-        provider,
-        options: {
-            redirectTo: getAuthRedirectUrl(),
-        },
-    });
-};
-
 export const signOutUser = async () => {
     if (!isSupabaseConfigured) return;
     await supabase.auth.signOut();

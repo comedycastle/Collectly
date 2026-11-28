@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { X, Lock, Mail, User, Sparkles, Check, ArrowRight, ShieldCheck, Github, MailCheck, AlertCircle } from 'lucide-react';
+import { X, Lock, Mail, User, Sparkles, Check, ArrowRight, ShieldCheck, MailCheck, AlertCircle } from 'lucide-react';
 import { useCollectlyStore } from '../store/useCollectlyStore';
-import { signInUser, signUpUser, signInWithMagicLink, signInWithOAuth, isSupabaseConfigured } from '../lib/supabaseClient';
+import { signInUser, signUpUser, signInWithMagicLink, isSupabaseConfigured } from '../lib/supabaseClient';
 import { LogoMark } from './Logo';
 
 interface Props {
@@ -62,10 +62,10 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
                     setUser({
                         id: data.user.id,
                         email: data.user.email || email,
-                        fullName: data.user.user_metadata?.full_name || fullName || 'Collectly User',
-                        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
+                        fullName: (data.user.user_metadata as any)?.full_name || fullName || email.split('@')[0] || 'Collectly User',
+                        avatarUrl: (data.user.user_metadata as any)?.avatar_url || '',
                         role: 'Owner',
-                        teamName: 'Collectly Innovation Workspace'
+                        teamName: 'My Workspace'
                     });
                     onClose();
                     onSuccess?.();
@@ -77,10 +77,10 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
                         setUser({
                             id: `usr-${Date.now()}`,
                             email: email,
-                            fullName: fullName || 'New Collectly Creator',
-                            avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
+                            fullName: fullName || email.split('@')[0] || 'Collectly Creator',
+                            avatarUrl: '',
                             role: 'Owner',
-                            teamName: 'My Collectly Team'
+                            teamName: 'My Workspace'
                         });
                         onClose();
                         return;
@@ -98,10 +98,10 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
                         setUser({
                             id: data.user.id,
                             email,
-                            fullName: fullName || 'New Collectly Creator',
-                            avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
+                            fullName: fullName || (data.user.user_metadata as any)?.full_name || email.split('@')[0] || 'Collectly Creator',
+                            avatarUrl: (data.user.user_metadata as any)?.avatar_url || '',
                             role: 'Owner',
-                            teamName: 'My Collectly Team'
+                            teamName: 'My Workspace'
                         });
                         onClose();
                         onSuccess?.();
@@ -132,19 +132,6 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
         } finally {
             setLoading(false);
         }
-    };
-
-    const handleOAuth = async (provider: 'google' | 'github') => {
-        await signInWithOAuth(provider);
-        setUser({
-            id: `oauth-${Date.now()}`,
-            email: `user@${provider}.com`,
-            fullName: `${provider.toUpperCase()} Authorized Creator`,
-            avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
-            role: 'Owner',
-            teamName: 'OAuth Workspace'
-        });
-        onClose();
     };
 
     const handleContinueAfterConfirm = () => {
@@ -208,31 +195,6 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
 
                     {!showEmailConfirm && (
                         <>
-                            {/* Social OAuth Buttons */}
-                            <div className="grid grid-cols-2 gap-3">
-                                <button
-                                    type="button"
-                                    onClick={() => handleOAuth('google')}
-                                    className="py-2.5 px-4 rounded-xl bg-brand-bg border border-brand-border hover:border-brand-primary text-xs font-semibold text-brand-text flex items-center justify-center gap-2 transition-all"
-                                >
-                                    <span>Google SSO</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => handleOAuth('github')}
-                                    className="py-2.5 px-4 rounded-xl bg-brand-bg border border-brand-border hover:border-purple-500 text-xs font-semibold text-brand-text flex items-center justify-center gap-2 transition-all"
-                                >
-                                    <Github className="w-4 h-4 text-purple-400" />
-                                    <span>GitHub OAuth</span>
-                                </button>
-                            </div>
-
-                            <div className="relative flex py-1 items-center">
-                                <div className="flex-grow border-t border-brand-border" />
-                                <span className="flex-shrink mx-3 text-[10px] font-bold text-brand-muted uppercase">Or With Email</span>
-                                <div className="flex-grow border-t border-brand-border" />
-                            </div>
-
                             <form onSubmit={handleSubmit} className="space-y-4">
                                 {mode === 'signup' && (
                                     <div>

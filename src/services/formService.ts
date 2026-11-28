@@ -4,9 +4,14 @@ import { getPublicFormUrl } from '../lib/config';
 
 export const formService = {
   async getForms(): Promise<Form[]> {
+    const { data: userData } = await supabase.auth.getUser();
+    const userId = userData?.user?.id;
+    if (!userId) return [];
+
     const { data, error } = await supabase
       .from('forms')
       .select('*, fields(*)')
+      .eq('owner_id', userId)
       .order('created_at', { ascending: false });
 
     if (error) throw error;
@@ -259,10 +264,24 @@ export const formService = {
     return data;
   },
 
-  subscribeToForms(callback: () => void) {
+  subscribeToForms(userIdOrCallback?: string | (() => void), maybeCallback?: () => void) {
+    const callback = typeof userIdOrCallback === 'function' ? userIdOrCallback : (maybeCallback || (() => {}));
+    const userId = typeof userIdOrCallback === 'string' ? userIdOrCallback : undefined;
+    const channelName = userId ? `forms:${userId}` : 'forms:changes';
+    const filter = userId ? `owner_id=eq.${userId}` : undefined;
+
     return supabase
-      .channel('forms:changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'forms' }, callback)
+      .channel(channelName)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'forms',
+          ...(filter ? { filter } : {})
+        },
+        callback
+      )
       .subscribe();
   },
 
@@ -360,12 +379,15 @@ export const responseService = {
   },
 
   async getResponses(formId?: string): Promise<any[]> {
+    const { data: userData } = await supabase.auth.getUser();
+    if (!userData?.user) return [];
+
     let query = supabase
       .from('responses')
       .select('*')
       .order('submitted_at', { ascending: false });
 
-    if (formId) {
+    if (formId && formId !== 'All') {
       query = query.eq('form_id', formId);
     }
 
@@ -653,6 +675,20 @@ export const profileService = {
       .maybeSingle();
 
     if (error) throw error;
+    if (!data && userData.user) {
+      const fallbackProfile = {
+        id: userData.user.id,
+        email: userData.user.email || '',
+        full_name: userData.user.user_metadata?.full_name || userData.user.email?.split('@')[0] || 'Collectly Creator',
+        avatar_url: userData.user.user_metadata?.avatar_url || '',
+        role: 'Owner',
+        team_name: 'My Workspace'
+      };
+      try {
+        await supabase.from('profiles').insert(fallbackProfile);
+      } catch {}
+      return fallbackProfile;
+    }
     return data;
   },
 

@@ -25,9 +25,9 @@ export function App() {
     const [previewFormId, setPreviewFormId] = useState<string | undefined>(undefined);
     const [isAuthOpen, setIsAuthOpen] = useState(false);
     const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-    const { forms, setActiveForm, responses, createForm, user, loadAllFromSupabase, loadFormsFromSupabase, loadResponsesFromSupabase, loadProfileFromSupabase } = useCollectlyStore();
+    const { forms, setActiveForm, responses, createForm, user, loadAllFromSupabase, loadFormsFromSupabase, loadResponsesFromSupabase, loadProfileFromSupabase, resetStore } = useCollectlyStore();
 
-    const isAuthenticated = user.id !== 'usr-1' || user.email !== 'admin@collectly.app';
+    const isAuthenticated = Boolean(user.id);
 
     // Refs so auth callbacks always see the latest view state
     const activeTabRef = useRef(activeTab);
@@ -57,12 +57,12 @@ export function App() {
         }
     }, [activeTab]);
 
-    // Realtime: refresh forms list when DB changes
+    // Realtime: refresh forms list when DB changes (scoped to current user's forms)
     useEffect(() => {
         let channel: any = null;
         if (activeTab !== 'landing') {
             import('./services/formService').then(({ formService }) => {
-                channel = formService.subscribeToForms(() => {
+                channel = formService.subscribeToForms(user.id || undefined, () => {
                     loadFormsFromSupabase();
                 });
             });
@@ -74,7 +74,7 @@ export function App() {
                 });
             }
         };
-    }, [activeTab]);
+    }, [activeTab, user.id]);
 
     const handleEditForm = (form: Form) => {
         setActiveForm(form);
@@ -114,7 +114,7 @@ export function App() {
         await loadResponsesFromSupabase();
     }, [loadProfileFromSupabase, loadAllFromSupabase, loadResponsesFromSupabase]);
 
-    // Magic-link / OAuth redirect / returning user: supabase-js establishes the
+    // Magic-link redirect / returning user: supabase-js establishes the
     // session from the URL (or storage) — enter the app instead of showing landing.
     useEffect(() => {
         if (!isSupabaseConfigured) return;
@@ -131,15 +131,25 @@ export function App() {
         };
         tryEnter();
         const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-            if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') tryEnter();
+            if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
+                tryEnter();
+            } else if (event === 'SIGNED_OUT') {
+                resetStore();
+                setActiveTab('landing');
+            }
         });
         return () => {
             alive = false;
             sub.subscription.unsubscribe();
         };
-    }, [handleAuthSuccess]);
+    }, [handleAuthSuccess, resetStore]);
 
-    const handleSignOut = () => {
+    const handleSignOut = async () => {
+        try {
+            const { signOutUser } = await import('./lib/supabaseClient');
+            await signOutUser();
+        } catch {}
+        resetStore();
         setActiveTab('landing');
     };
 

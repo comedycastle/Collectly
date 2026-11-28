@@ -64,6 +64,13 @@ export const SettingsPage: React.FC = () => {
     const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl);
     const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
+    useEffect(() => {
+        if (user.fullName) setFullName(user.fullName);
+        if (user.email) setEmail(user.email);
+        if (user.teamName) setTeamName(user.teamName);
+        if (user.avatarUrl) setAvatarUrl(user.avatarUrl);
+    }, [user.fullName, user.email, user.teamName, user.avatarUrl]);
+
     // Notifications
     const [emailNotifs, setEmailNotifs] = useState(true);
     const [pushNotifs, setPushNotifs] = useState(false);
@@ -351,9 +358,15 @@ export const SettingsPage: React.FC = () => {
                         <div className="p-6 rounded-2xl bg-brand-surface border border-brand-border shadow-card space-y-5">
                             <h3 className="text-base font-bold text-brand-text">Profile Settings</h3>
                             <div className="flex items-center gap-4">
-                                <img src={avatarUrl} alt={fullName} className="w-16 h-16 rounded-full border-2 border-brand-primary/30 object-cover" />
+                                {avatarUrl ? (
+                                    <img src={avatarUrl} alt={fullName} className="w-16 h-16 rounded-full border-2 border-brand-primary/30 object-cover" />
+                                ) : (
+                                    <div className="w-16 h-16 rounded-full bg-brand-primary/10 border-2 border-brand-primary/30 flex items-center justify-center text-xl font-bold text-brand-primary uppercase">
+                                        {(fullName || email || 'U').charAt(0)}
+                                    </div>
+                                )}
                                 <div>
-                                    <div className="text-sm font-bold text-brand-text">{fullName}</div>
+                                    <div className="text-sm font-bold text-brand-text">{fullName || 'Account User'}</div>
                                     <div className="text-xs text-brand-muted">{email} • {user.role}</div>
                                     <label className="inline-block mt-1 px-3 py-1.5 rounded-lg bg-brand-bg border border-brand-border text-xs font-semibold cursor-pointer hover:border-brand-primary">
                                         {uploadingAvatar ? 'Uploading…' : 'Change Avatar'}

@@ -110,7 +110,7 @@ export const DashboardPage: React.FC<Props> = ({ onEditForm, onOpenAIGenerator, 
                     <div>
                         <div className="text-xs font-semibold text-brand-muted">Total Submissions</div>
                         <div className="text-2xl font-black text-brand-text mt-1">{totalSubmissions}</div>
-                        <div className={`text-[11px] font-semibold mt-0.5 ${hasAnySubmissions ? 'text-emerald-600' : 'text-brand-muted'}`}>{hasAnySubmissions ? '+14% vs last week' : 'No submissions yet'}</div>
+                        <div className={`text-[11px] font-semibold mt-0.5 ${hasAnySubmissions ? 'text-emerald-600' : 'text-brand-muted'}`}>{hasAnySubmissions ? `${totalSubmissions} Total received` : 'No submissions yet'}</div>
                     </div>
                     <div className="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-600">
                         <Users className="w-6 h-6" />
@@ -121,7 +121,7 @@ export const DashboardPage: React.FC<Props> = ({ onEditForm, onOpenAIGenerator, 
                     <div>
                         <div className="text-xs font-semibold text-brand-muted">Avg Completion Rate</div>
                         <div className="text-2xl font-black text-brand-text mt-1">{avgCompletionRate}%</div>
-                        <div className={`text-[11px] font-semibold mt-0.5 ${hasAnySubmissions ? 'text-brand-accent' : 'text-brand-muted'}`}>{hasAnySubmissions ? 'High Conversion' : 'No data yet'}</div>
+                        <div className={`text-[11px] font-semibold mt-0.5 ${hasAnySubmissions ? 'text-brand-accent' : 'text-brand-muted'}`}>{hasAnySubmissions ? (Number(avgCompletionRate) >= 50 ? 'Strong Conversion' : 'Active Tracking') : 'No data yet'}</div>
                     </div>
                     <div className="w-12 h-12 rounded-xl bg-brand-accent/10 border border-brand-accent/20 flex items-center justify-center text-brand-accent">
                         <CheckCircle2 className="w-6 h-6" />

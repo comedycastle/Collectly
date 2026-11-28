@@ -39,7 +39,7 @@ export const getPublicFormUrl = (formId: string): string => {
 };
 
 /**
- * Returns the OAuth or Email authentication redirect target.
+ * Returns the Email or Magic-link authentication redirect target.
  */
 export const getAuthRedirectUrl = (): string => {
     const base = getAppBaseUrl();

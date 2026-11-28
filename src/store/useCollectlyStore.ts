@@ -5,9 +5,26 @@ import { isSupabaseConfigured } from '../lib/supabaseClient';
 import { formService, responseService, profileService, analyticsService, certificateService, exportService } from '../services/formService';
 import { getPublicFormUrl } from '../lib/config';
 
+import { supabase } from '../lib/supabaseClient';
+
+export const initialUserProfile: UserProfile = {
+    id: '',
+    email: '',
+    fullName: '',
+    avatarUrl: '',
+    role: 'Owner',
+    teamName: 'My Workspace'
+};
+
 const loadFromSupabase = async (set: any, get: any) => {
     if (!isSupabaseConfigured) return;
     try {
+        const { data: authData } = await supabase.auth.getUser();
+        if (!authData?.user) {
+            set({ forms: [], responses: [], activeForm: null, user: initialUserProfile });
+            return;
+        }
+
         const [forms, profile] = await Promise.all([
             formService.getForms(),
             profileService.getProfile()
@@ -17,11 +34,11 @@ const loadFromSupabase = async (set: any, get: any) => {
             set({
                 user: {
                     id: profile.id,
-                    email: profile.email,
-                    fullName: profile.full_name,
-                    avatarUrl: profile.avatar_url,
-                    role: profile.role,
-                    teamName: profile.team_name
+                    email: profile.email || authData.user.email || '',
+                    fullName: profile.full_name || profile.fullName || authData.user.user_metadata?.full_name || authData.user.email?.split('@')[0] || 'Collectly Creator',
+                    avatarUrl: profile.avatar_url || profile.avatarUrl || authData.user.user_metadata?.avatar_url || '',
+                    role: profile.role || 'Owner',
+                    teamName: profile.team_name || profile.teamName || 'My Workspace'
                 }
             });
         }
@@ -140,18 +157,24 @@ interface CollectlyStore {
     setSearchQuery: (query: string) => void;
     selectedCategory: string;
     setSelectedCategory: (cat: string) => void;
+    resetStore: () => void;
 }
 
 export const useCollectlyStore = create<CollectlyStore>((set, get) => ({
-    user: {
-        id: 'usr-1',
-        email: 'admin@collectly.app',
-        fullName: 'Sahil Dev',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
-        role: 'Owner',
-        teamName: 'Collectly Innovation Workspace'
-    },
+    user: initialUserProfile,
     setUser: (user) => set({ user }),
+
+    resetStore: () => {
+        set({
+            user: initialUserProfile,
+            forms: [],
+            activeForm: null,
+            responses: [],
+            responsesError: null,
+            searchQuery: '',
+            selectedCategory: 'All'
+        });
+    },
 
     forms: [],
     activeForm: null,
@@ -170,7 +193,8 @@ export const useCollectlyStore = create<CollectlyStore>((set, get) => ({
     loadResponsesFromSupabase: async (formId?: string) => {
         if (!isSupabaseConfigured) return;
         try {
-            const responses = await responseService.getResponses(formId);
+            const targetId = formId === 'All' ? undefined : formId;
+            const responses = await responseService.getResponses(targetId);
             set({ responses: (responses || []) as any, responsesError: null });
         } catch (err: any) {
             console.warn('Failed to load responses from Supabase:', err);
@@ -181,16 +205,21 @@ export const useCollectlyStore = create<CollectlyStore>((set, get) => ({
     loadProfileFromSupabase: async () => {
         if (!isSupabaseConfigured) return;
         try {
+            const { data: authData } = await supabase.auth.getUser();
+            if (!authData?.user) {
+                set({ user: initialUserProfile });
+                return;
+            }
             const profile = await profileService.getProfile();
             if (profile) {
                 set({
                     user: {
                         id: profile.id,
-                        email: profile.email,
-                        fullName: profile.full_name,
-                        avatarUrl: profile.avatar_url,
-                        role: profile.role,
-                        teamName: profile.team_name
+                        email: profile.email || authData.user.email || '',
+                        fullName: profile.full_name || profile.fullName || authData.user.user_metadata?.full_name || authData.user.email?.split('@')[0] || 'Collectly Creator',
+                        avatarUrl: profile.avatar_url || profile.avatarUrl || authData.user.user_metadata?.avatar_url || '',
+                        role: profile.role || 'Owner',
+                        teamName: profile.team_name || profile.teamName || 'My Workspace'
                     }
                 });
             }

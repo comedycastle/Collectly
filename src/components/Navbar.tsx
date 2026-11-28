@@ -14,7 +14,7 @@ interface Props {
 }
 
 export const Navbar: React.FC<Props> = ({ onOpenAIGenerator, onCreateNewForm, onSignOut, onToggleMobileMenu, onLogoClick }) => {
-    const { user, setUser, searchQuery, setSearchQuery, aiConfig } = useCollectlyStore();
+    const { user, searchQuery, setSearchQuery, aiConfig, resetStore } = useCollectlyStore();
     const [isAISettingsOpen, setIsAISettingsOpen] = useState(false);
     const [showUserMenu, setShowUserMenu] = useState(false);
 
@@ -25,14 +25,7 @@ export const Navbar: React.FC<Props> = ({ onOpenAIGenerator, onCreateNewForm, on
 
     const handleSignOut = async () => {
         await signOutUser();
-        setUser({
-            id: 'usr-1',
-            email: 'admin@collectly.app',
-            fullName: 'Sahil Dev',
-            avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
-            role: 'Owner',
-            teamName: 'Collectly Innovation Workspace'
-        });
+        resetStore();
         setShowUserMenu(false);
         onSignOut?.();
     };
@@ -96,13 +89,19 @@ export const Navbar: React.FC<Props> = ({ onOpenAIGenerator, onCreateNewForm, on
                             onClick={() => setShowUserMenu(!showUserMenu)}
                             className="flex items-center space-x-2 pl-2 border-l border-brand-border hover:opacity-80 transition-opacity"
                         >
-                            <img
-                                src={user.avatarUrl}
-                                alt={user.fullName}
-                                className="w-8 h-8 rounded-full border border-brand-primary/40 object-cover"
-                            />
+                            {user.avatarUrl ? (
+                                <img
+                                    src={user.avatarUrl}
+                                    alt={user.fullName || 'User'}
+                                    className="w-8 h-8 rounded-full border border-brand-primary/40 object-cover"
+                                />
+                            ) : (
+                                <div className="w-8 h-8 rounded-full bg-brand-primary/10 border border-brand-primary/30 flex items-center justify-center text-xs font-bold text-brand-primary uppercase">
+                                    {(user.fullName || user.email || 'U').charAt(0)}
+                                </div>
+                            )}
                             <div className="hidden xl:block text-left">
-                                <div className="text-xs font-semibold text-brand-text leading-tight">{user.fullName}</div>
+                                <div className="text-xs font-semibold text-brand-text leading-tight">{user.fullName || user.email || 'Account'}</div>
                                 <div className="text-[10px] text-brand-accent font-medium">{user.role}</div>
                             </div>
                             <ChevronDown className="w-3.5 h-3.5 text-brand-muted" />
